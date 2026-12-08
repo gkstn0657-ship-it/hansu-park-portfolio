@@ -4,10 +4,17 @@
  if(!deck)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  let enabled=!reduced.matches,animations=[];
- const toggle=document.createElement('button');
- toggle.id='motionToggle';toggle.type='button';
- document.body.append(toggle);
- function sync(){toggle.textContent=enabled?'모션 켜짐':'모션 꺼짐';toggle.setAttribute('aria-pressed',String(enabled));toggle.setAttribute('aria-label','애니메이션 사용');document.body.classList.toggle('motion-off',!enabled)}
+ function sync(){document.body.classList.toggle('motion-off',!enabled)}
+ // Fit inside the visible viewport with room for header and navigation.
+ deck.scale=function(){
+  const bounds=document.querySelector('.deck-viewport').getBoundingClientRect();
+  const width=bounds.width,height=bounds.height,top=20,bottom=64,side=16;
+  const availableHeight=Math.max(1,height-top-bottom);
+  const factor=Math.min(Math.max(1,width-side*2)/1920,availableHeight/1080);
+  this.stage.style.transform=`translate(${(width-1920*factor)/2}px,${top+(availableHeight-1080*factor)/2}px) scale(${factor})`;
+ };
+ deck.scale();
+ window.visualViewport?.addEventListener('resize',()=>deck.scale());
  function cancel(){animations.forEach(a=>a.cancel());animations=[]}
  function play(slide,direction){
   cancel();if(!enabled)return;
@@ -20,7 +27,6 @@
  }
  const original=deck.showSlide.bind(deck);
  deck.showSlide=function(index){const before=this.currentSlide;original(index);if(before!==this.currentSlide){play(this.slides[this.currentSlide],this.currentSlide>=before?1:-1);history.replaceState(null,'','#slide-'+(this.currentSlide+1))}};
- toggle.onclick=()=>{enabled=!enabled;cancel();sync();if(enabled)play(deck.slides[deck.currentSlide],1)};
  reduced.addEventListener('change',e=>{enabled=!e.matches;cancel();sync()});
  sync();
  const requested=location.hash.match(/^#slide-(\d+)$/);
